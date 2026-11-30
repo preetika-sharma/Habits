@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, isoWeek, weekStartOf } from './dates';
-import { Scorer, canEdit } from './scoring';
+import { Scorer, canEdit, editableUntil, firstEditableDay } from './scoring';
 import { checkInId, DEFAULT_SETTINGS, type AppData, type Habit, type Subtask } from './types';
 
 const habit = (id: string, type: Habit['type'], createdOn: string, extra: Partial<Habit> = {}): Habit => ({
@@ -110,11 +110,25 @@ describe('habit streaks', () => {
 });
 
 describe('editing window', () => {
-  it('allows only the current week up to today', () => {
-    const today = addDays(MON, 3);
-    expect(canEdit(MON, today)).toBe(true);
-    expect(canEdit(today, today)).toBe(true);
-    expect(canEdit(addDays(today, 1), today)).toBe(false);
-    expect(canEdit(addDays(MON, -1), today)).toBe(false);
+  const lastSun = addDays(MON, -1);
+  const lastMon = addDays(MON, -7);
+  it('keeps last week open on Monday and Tuesday', () => {
+    for (const today of [MON, addDays(MON, 1)]) {
+      expect(canEdit(lastSun, today)).toBe(true);
+      expect(canEdit(lastMon, today)).toBe(true);
+      expect(canEdit(addDays(lastMon, -1), today)).toBe(false); // two weeks ago stays locked
+      expect(firstEditableDay(today)).toBe(lastMon);
+    }
+  });
+  it('locks last week from Wednesday', () => {
+    const wed = addDays(MON, 2);
+    expect(canEdit(lastSun, wed)).toBe(false);
+    expect(canEdit(MON, wed)).toBe(true);
+    expect(canEdit(wed, wed)).toBe(true);
+    expect(canEdit(addDays(wed, 1), wed)).toBe(false); // never the future
+    expect(firstEditableDay(wed)).toBe(MON);
+  });
+  it('says when a week locks', () => {
+    expect(editableUntil(lastMon)).toBe(addDays(MON, 1)); // the following Tuesday
   });
 });

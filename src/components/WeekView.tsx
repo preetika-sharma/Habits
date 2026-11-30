@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { toggleCheck } from '../db';
 import { addDays, DAY_LETTERS, DAY_SHORT, formatDay, formatWeekRange, isoWeek, weekDays, weekStartOf } from '../lib/dates';
-import { canEdit, isActiveOn, type Scorer } from '../lib/scoring';
+import { canEdit, editableUntil, isActiveOn, type Scorer } from '../lib/scoring';
 import { byOrder } from '../lib/order';
 import type { AppData, Habit, ISODate } from '../lib/types';
 import { HandBox, Icon, highlighter } from './ui';
@@ -20,6 +20,9 @@ export function WeekView({ data, scorer, today, weekStart, onWeek, onOpenDay }: 
   const days = weekDays(weekStart);
   const current = weekStartOf(today);
   const isCurrent = weekStart === current;
+  // Last week stays open for a couple of days into this one.
+  const inGrace = !isCurrent && days.some((d) => canEdit(d, today));
+  const lockDay = formatDay(editableUntil(weekStart), { weekday: 'long' });
   const inWeek = (h: Habit) => days.some((d) => isActiveOn(h, d));
   const habits = [...data.habits].filter(inWeek).sort(byOrder);
   const daily = habits.filter((h) => h.type === 'daily');
@@ -72,7 +75,7 @@ export function WeekView({ data, scorer, today, weekStart, onWeek, onOpenDay }: 
             onClick={() => onWeek(addDays(weekStart, -7))}><Icon name="chevronLeft" size={22} stroke={2.2} /></button>
           <div className="page-date">
             <h1 className="script">{isCurrent ? 'This week' : `Week ${isoWeek(weekStart)}`}</h1>
-            <div className="typed small">{formatWeekRange(weekStart)} · {isCurrent ? 'editable' : 'read-only'}</div>
+            <div className="typed small">{formatWeekRange(weekStart)} · {isCurrent ? 'editable' : inGrace ? `editable until ${lockDay}` : 'read-only'}</div>
           </div>
           <button type="button" className="flip-btn" aria-label="Next week" disabled={isCurrent}
             onClick={() => onWeek(addDays(weekStart, 7))}><Icon name="chevronRight" size={22} stroke={2.2} /></button>
@@ -138,7 +141,7 @@ export function WeekView({ data, scorer, today, weekStart, onWeek, onOpenDay }: 
             <li><span className="cell partial demo" style={{ '--hl': highlighter('#FFE45C') } as CSSProperties}><span className="script">1/3</span></span>some steps</li>
             <li><span className="cell upcoming demo" />upcoming</li>
           </ul>
-          <p className="typed small faint">{isCurrent ? 'Tap any day up to today to fix a missed check-off. ' : ''}Past weeks are read-only.</p>
+          <p className="typed small faint">{isCurrent || inGrace ? 'Tap any day up to today to fix a missed check-off. ' : ''}Each week stays editable until the end of the following Tuesday, then it's read-only.</p>
         </section>
       </article>
     </div>

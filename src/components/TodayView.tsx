@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { toggleCheck } from '../db';
 import { addDays, DAY_LETTERS, formatDay, isoWeek, parseISO, weekDays, weekStartOf } from '../lib/dates';
-import type { Scorer } from '../lib/scoring';
+import { canEdit, editableUntil, type Scorer } from '../lib/scoring';
 import type { AppData, Habit, ISODate } from '../lib/types';
 import { CheckButton, Flame, HandBox, Highlight, Icon, Ring, StreakBadge, highlighter, plural } from './ui';
 
@@ -18,14 +18,14 @@ interface Props {
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Today is a journal page; other days this week are the pages around it. */
+/** Today is a journal page; the other days you can still edit are the pages around it. */
 export function TodayView(props: Props) {
   const { today, selected, onSelect } = props;
   const [turn, setTurn] = useState<{ from: ISODate; to: ISODate; dir: 1 | -1 } | null>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
 
-  const first = weekStartOf(today);
-  const canGo = (d: ISODate) => d >= first && d <= today;
+  // This week up to today, plus last week until the end of Tuesday.
+  const canGo = (d: ISODate) => canEdit(d, today);
 
   const go = (d: ISODate) => {
     if (d === selected || !canGo(d)) return;
@@ -65,14 +65,16 @@ function DayPage({ scorer, today, date, onAdd, onEdit, onSettings, go, canGo, in
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const toggleOpen = (id: string) => setOpen((o) => ({ ...o, [id]: !o[id] }));
 
-  const ws = weekStartOf(today);
+  // The week this page belongs to: usually this week, or last week during its grace days.
+  const ws = weekStartOf(date);
   const days = weekDays(ws);
+  const lastWeek = ws < weekStartOf(today);
   const daily = scorer.habitsOn(date, 'daily');
   const weekly = scorer.habitsOn(date, 'weekly');
   const dailyDone = daily.filter((h) => scorer.isDone(h, date)).length;
   const score = scorer.dailyScore(date);
   const weeklyHit = weekly.filter((h) => scorer.weeklyHit(h, ws)).length;
-  const daysLeft = 7 - days.indexOf(today);
+  const daysLeft = lastWeek ? 0 : 7 - days.indexOf(today);
   const isToday = date === today;
   const dayWord = isToday ? 'today' : formatDay(date, { weekday: 'short' });
   const prev = addDays(date, -1);
@@ -107,12 +109,17 @@ function DayPage({ scorer, today, date, onAdd, onEdit, onSettings, go, canGo, in
         </span>
       </div>
 
-      <div className="day-strip" role="group" aria-label="Days this week">
+      {lastWeek && (
+        <p className="grace-note">
+          Last week. You can still tick things off until the end of {formatDay(editableUntil(ws), { weekday: 'long' })}.
+        </p>
+      )}
+
+      <div className="day-strip" role="group" aria-label={lastWeek ? 'Days last week' : 'Days this week'}>
         {days.map((d, i) => {
           const s = d <= today ? scorer.dailyScore(d) : null;
-          const future = d > today;
           return (
-            <button key={d} type="button" className={`day${d === date ? ' selected' : ''}`} disabled={future} tabIndex={tab}
+            <button key={d} type="button" className={`day${d === date ? ' selected' : ''}`} disabled={!canGo(d)} tabIndex={tab}
               aria-pressed={d === date} aria-label={`${formatDay(d, { weekday: 'long' })}${s !== null ? `, ${Math.round(s * 100)}%` : ''}`}
               onClick={() => go(d)}>
               <span className="day-letter typed">{DAY_LETTERS[i]}</span>
@@ -149,7 +156,7 @@ function DayPage({ scorer, today, date, onAdd, onEdit, onSettings, go, canGo, in
       {weekly.length > 0 && (
         <section className="section">
           <div className="section-head">
-            <h2 className="script underline">This week’s targets</h2>
+            <h2 className="script underline">{lastWeek ? 'Last week’s targets' : 'This week’s targets'}</h2>
             <span className="typed small">{weeklyHit}/{weekly.length} hit</span>
           </div>
           <ul className="lines">
@@ -199,6 +206,7 @@ function DayPage({ scorer, today, date, onAdd, onEdit, onSettings, go, canGo, in
 
 function statusText(hit: boolean, count: number, target: number, daysLeft: number): string {
   if (hit) return count > target ? `hit! +${count - target} bonus` : 'target hit!';
+  if (daysLeft === 0) return `${target - count} short`;
   return `${target - count} to go · ${plural(daysLeft, 'day')} left`;
 }
 

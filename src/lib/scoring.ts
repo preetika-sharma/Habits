@@ -12,10 +12,26 @@ export function isActiveOn(x: Dated, d: ISODate): boolean {
   return x.createdOn <= d && (!x.archivedOn || d < x.archivedOn);
 }
 
-/** True when `d` is in the current week and not in the future. Past weeks are read-only. */
-export function canEdit(d: ISODate, today: ISODate): boolean {
-  return d <= today && weekStartOf(d) === weekStartOf(today);
+/** Last week stays editable through this Tuesday, for check-offs forgotten over the weekend. */
+export const GRACE_DAYS = 2;
+
+/** The first day that can still be edited: this Monday, or last Monday during the grace days. */
+export function firstEditableDay(today: ISODate): ISODate {
+  const thisWeek = weekStartOf(today);
+  return diffDays(thisWeek, today) < GRACE_DAYS ? addDays(thisWeek, -7) : thisWeek;
 }
+
+/** True when `d` is not in the future and on or after the first editable day. Older weeks are read-only. */
+export function canEdit(d: ISODate, today: ISODate): boolean {
+  return d <= today && d >= firstEditableDay(today);
+}
+
+/** Last day of the grace period for the week starting `weekStart`: its following Tuesday. */
+export function editableUntil(weekStart: ISODate): ISODate {
+  return addDays(weekStart, 7 + GRACE_DAYS - 1);
+}
+
+const diffDays = (a: ISODate, b: ISODate) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8))) / 864e5);
 
 /**
  * Pure scoring over a snapshot of the data. All rules from the PRD's
