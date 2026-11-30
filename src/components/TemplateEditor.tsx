@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { describeTemplateHabit, normalizeTemplate, type TemplateHabit } from '../lib/template';
+import { describeTemplateHabit, normalizeTemplate, toTemplateHabit, type TemplateHabit } from '../lib/template';
 import type { AppData } from '../lib/types';
 import type { Scorer } from '../lib/scoring';
 import { fetchDefaultTemplate, saveDefaultTemplate } from '../template';
@@ -32,10 +32,7 @@ export function TemplateEditor({ data, scorer, today, userId, onClose }: {
 
   // Seed from your own active habits (names, types, targets and steps; never check-ins).
   const copyMine = () => {
-    const mine = [...scorer.habitsOn(today, 'daily'), ...scorer.habitsOn(today, 'weekly')].map((h) => ({
-      name: h.name, type: h.type, target: scorer.targetFor(h.id, today),
-      steps: scorer.activeSubtasks(h.id, today).map((s) => s.name),
-    }));
+    const mine = [...scorer.habitsOn(today, 'daily'), ...scorer.habitsOn(today, 'weekly')].map((h) => toTemplateHabit(scorer, h, today));
     if (list!.length && !confirm('Replace the default list with a copy of your current habits?')) return;
     setList(mine);
     setOpen(null);

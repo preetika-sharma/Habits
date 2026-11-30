@@ -3,8 +3,10 @@ import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import App from './App';
 import { LoginScreen, SetupNeeded } from './components/LoginScreen';
 import { OnboardingScreen } from './components/OnboardingScreen';
+import { SharedListScreen } from './components/SharedListScreen';
 import { clearLocal } from './db';
 import { supabase } from './supabase';
+import { clearPendingShare, pendingShare } from './share';
 import { syncEngine } from './sync';
 import { checkIsAdmin } from './template';
 
@@ -44,6 +46,7 @@ export function AuthGate() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [readyFor, setReadyFor] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [shareId, setShareId] = useState(pendingShare);
 
   useEffect(() => {
     if (!supabase) return;
@@ -88,9 +91,22 @@ export function AuthGate() {
   if (user === undefined || (user && readyFor !== user.id)) return <div className="app loading" aria-busy="true" />;
   if (!user) return <LoginScreen />;
 
+  if (!user.onboarded && verifiedFor !== user.id) return <div className="app loading" aria-busy="true" />;
+
+  // Opened someone's shared list: offer it before anything else. For a new account,
+  // adding it is their way to start; skipping it leads on to the usual first-run choice.
+  if (shareId) {
+    return (
+      <SharedListScreen linkId={shareId} firstRun={!user.onboarded} onDone={(added) => {
+        clearPendingShare();
+        setShareId(null);
+        if (added && !user.onboarded) setUser({ ...user, onboarded: true });
+      }} />
+    );
+  }
+
   // New accounts choose between the default habit list and a blank journal, once.
   if (!user.onboarded) {
-    if (verifiedFor !== user.id) return <div className="app loading" aria-busy="true" />;
     return <OnboardingScreen onDone={() => setUser({ ...user, onboarded: true })} />;
   }
 

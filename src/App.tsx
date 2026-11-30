@@ -12,6 +12,7 @@ import { SummaryView } from './components/SummaryView';
 import { HabitSheet } from './components/HabitSheet';
 import { SettingsSheet } from './components/SettingsSheet';
 import { TemplateEditor } from './components/TemplateEditor';
+import { ShareSheet } from './components/ShareSheet';
 
 type Tab = 'today' | 'week' | 'summary';
 
@@ -39,6 +40,7 @@ export default function App({ account }: { account: Account }) {
   const [sheet, setSheet] = useState<{ habitId?: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   // When the day rolls over, move the Today view along with it.
   useEffect(() => {
@@ -98,8 +100,10 @@ export default function App({ account }: { account: Account }) {
       {sheet && <HabitSheet data={data} scorer={scorer} today={today} habitId={sheet.habitId} onClose={() => setSheet(null)} />}
       {settingsOpen && (
         <SettingsSheet settings={data.settings} account={account} onClose={() => setSettingsOpen(false)}
-          onEditTemplate={() => { setSettingsOpen(false); setTemplateOpen(true); }} />
+          onEditTemplate={() => { setSettingsOpen(false); setTemplateOpen(true); }}
+          onShare={() => { setSettingsOpen(false); setShareOpen(true); }} />
       )}
+      {shareOpen && <ShareSheet scorer={scorer} today={today} onClose={() => setShareOpen(false)} />}
       {templateOpen && account.isAdmin && (
         <TemplateEditor data={data} scorer={scorer} today={today} userId={account.id} onClose={() => setTemplateOpen(false)} />
       )}

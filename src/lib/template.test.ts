@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeTemplateHabit, normalizeTemplate, summarizeTemplate } from './template';
+import { describeTemplateHabit, normalizeTemplate, splitByExisting, summarizeTemplate } from './template';
 
 describe('normalizeTemplate', () => {
   it('keeps valid habits and cleans their fields', () => {
@@ -29,5 +29,14 @@ describe('summaries', () => {
     expect(list.map(describeTemplateHabit)).toEqual(['every day', 'every day · 2 steps', '3× a week']);
     expect(summarizeTemplate(list)).toBe('2 daily habits and 1 weekly target');
     expect(summarizeTemplate([])).toBe('no habits yet');
+  });
+});
+
+describe('splitByExisting', () => {
+  it('leaves out habits the reader already has, ignoring case and spacing, and duplicates within the list', () => {
+    const list = normalizeTemplate([{ name: 'Read' }, { name: 'Drink  water' }, { name: 'Run', type: 'weekly', target: 2 }, { name: 'run' }]);
+    const { fresh, existing } = splitByExisting(list, ['drink water ', 'Meditate']);
+    expect(fresh.map((h) => h.name)).toEqual(['Read', 'Run']);
+    expect(existing.map((h) => h.name)).toEqual(['Drink  water', 'run']);
   });
 });

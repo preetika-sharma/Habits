@@ -7,8 +7,8 @@ import type { Settings } from '../lib/types';
 import { syncEngine, useSyncState, type SyncState } from '../sync';
 import { Sheet, plural } from './ui';
 
-export function SettingsSheet({ settings, account, onClose, onEditTemplate }: {
-  settings: Settings; account: Account; onClose: () => void; onEditTemplate: () => void;
+export function SettingsSheet({ settings, account, onClose, onEditTemplate, onShare }: {
+  settings: Settings; account: Account; onClose: () => void; onEditTemplate: () => void; onShare: () => void;
 }) {
   const [restarting, setRestarting] = useState(false);
   const [restartMessage, setRestartMessage] = useState('');
@@ -97,6 +97,12 @@ export function SettingsSheet({ settings, account, onClose, onEditTemplate }: {
         <div className="field">
           <span className="label-text">Week starts on</span>
           <p className="hint tight">Monday</p>
+        </div>
+
+        <div className="field">
+          <span className="label-text">Share your habits</span>
+          <p className="hint tight">Make a link to a copy of some of your habits. Anyone you send it to can add them to their own journal.</p>
+          <button type="button" className="btn outline" onClick={onShare}>Share habits by link</button>
         </div>
 
         <div className="field">
