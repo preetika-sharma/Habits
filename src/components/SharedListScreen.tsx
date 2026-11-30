@@ -86,9 +86,11 @@ export function SharedListScreen({ linkId, firstRun, onDone }: {
             <h2 id="shared-head">
               {list.fresh.length ? `Add ${plural(list.fresh.length, 'habit')} to your journal?` : 'You already have all of these'}
             </h2>
-            <p className="typed small muted">
-              You get your own copy. Nothing you tick is shared back, and nothing already in your journal changes.
-            </p>
+            {list.fresh.length > 0 && (
+              <p className="typed small muted">
+                You get your own copy. Nothing you tick is shared back, and nothing already in your journal changes.
+              </p>
+            )}
             <HabitList habits={list.fresh} />
             {list.existing.length > 0 && (
               <>
